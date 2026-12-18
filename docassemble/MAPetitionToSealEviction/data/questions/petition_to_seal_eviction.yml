@@ -265,6 +265,15 @@ comment: |
   Delete mandatory: True to include in another interview
 mandatory: True
 code: |
+  if showifdef('users[0].address.state') in ['UM', 'PR', 'MP', 'VI', 'AS', 'GU']:
+    undefine('users[0].address.state')
+    removed_pr_state = True
+  else:
+    removed_pr_state = False
+
+  if removed_pr_state:
+   users[0].address.state
+
   tyler_payment_id
   al_intro_screen
   petition_to_seal_eviction_intro
@@ -799,6 +808,7 @@ fields:
 sets:
   - users[0].tenancy_address.address
   - users[0].tenancy_address.city
+  - users[0].tenancy_address.state
 id: tenancy_address
 question: |
   What is the address of the property for the eviction you want to seal?
@@ -806,7 +816,7 @@ subquestion: |
   Enter the address of the property you were renting when the landlord filed the eviction.
 fields:
   - code: |
-      users[0].tenancy_address.address_fields(default_state='MA')
+      address_fields_restrict_states(users[0].tenancy_address.address_fields(default_state='MA'), jurisdiction_id, country_code='US')
 ---
 only sets:
   - case_outcome
@@ -1020,19 +1030,22 @@ fields:
 ---
 sets:
   - users[0].address.has_no_address
-id: user i's address
+  - users[0].address.state
+id: user 0's address
 question: |
   % if al_person_answering == "user":
   What is your address now?
   % else:
   What is ${ users[0] }'s address now?
   % endif
+subquestion: |
+  If your address isn't in one of the 50 states or the District of Columbia, use a friends address.
 fields:
   - I have no address: users[0].address.has_no_address
     datatype: yesno
     disable others: True
   - code: |
-      users[0].address_fields(default_state='MA')
+      address_fields_restrict_states(users[0].address_fields(default_state='MA'), jurisdiction_id, country_code='US')
 ---
 sets:
   - users[i].name.first
